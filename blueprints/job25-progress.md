@@ -1,0 +1,33 @@
+# Job 25 Power Outage Saver — progress log
+
+- 2026-11-13: Design approved by Robert. Claude wrote and tested the prototype (tests A-J pass, plus every other ForgeOS test); two independent review rounds found 18 + 5 issues, all fixed and tested.
+- STATUS: STEP 0 DONE — next: Step 1 (Cline)
+- Step 1 (Cline): bin/forgeos-outage, outlib __init__.py written. Claude reviewed: exact.
+- Step 2 (Cline): outlib windows.py written. Claude reviewed: exact.
+- Step 3 (Cline): outlib recent.py, outlib power.py written. Claude reviewed: exact.
+- Step 4 (Cline): outlib worklist.py, outlib reopen.py written. Claude reviewed: exact.
+- Step 5 (Cline): outlib recover.py, outlib report.py written. Claude reviewed: exact.
+- Step 6 (Cline): outlib damage.py written. Claude reviewed: exact.
+- Step 7 (Cline): outlib tick.py written. Claude reviewed: exact.
+- Step 8 (Cline): outlib welcome.py written. Claude reviewed: exact.
+- Step 9 (Cline): outlib cli.py written. Claude reviewed: exact.
+- Step 10 (Cline): bin/forgeos-outage-gui written. Claude reviewed: exact.
+- Step 11 (Cline): libexec/forgeos-outage-screens written. Claude reviewed: exact.
+- Step 12 (Cline): libexec/forgeos-outage-mark, libexec/forgeos-outage-snap, libexec/forgeos-outage-upssched written. Claude reviewed: exact.
+- Step 13 (Cline): libexec/forgeos-outage-root, share/polkit-1/actions/org.forgeos.outage.policy written. Claude reviewed: exact.
+- Step 14 (Cline): share/forgeos/outage/windows.js, lib/systemd/system/forgeos-outage-mark.service, lib/systemd/system/forgeos-outage-snap.service, lib/systemd/system/forgeos-outage-snap.timer, lib/systemd/user/forgeos-outage-tick.service, lib/systemd/user/forgeos-outage-tick.timer, etc/xdg/autostart/forgeos-outage-welcome.desktop, share/applications/forgeos-outage.desktop written. Claude reviewed: exact.
+- Step 15 (Cline): etc/UPower/UPower.conf.d/60-forgeos-outage.conf, etc/xdg/powerdevilrc, etc/brave/policies/recommended/forgeos-outage.json, share/forgeos/helper/help/power-outage-saver.md, lib/forgeos-helper/helperlib/outage.py written. Claude reviewed: exact.
+- Step 16 (Cline): tests/outage-fakes.sh written. Claude reviewed: exact.
+- Step 17 (Cline): tests/test-outage.sh written. Claude reviewed: exact.
+- Step 18 (Cline): tests/test-outage-welcome.sh written. Claude reviewed: exact.
+- Step 19 (Cline): tests/test-outage-damage.sh written. Claude reviewed: exact.
+- Step 20 (Cline): tests/test-outage-tick.sh written. Claude reviewed: exact.
+- Step 21 (Cline): tests/test-outage-root.sh written. Claude reviewed: exact.
+- Step 22 (Cline): tests/test-outage-gui.sh written. Claude reviewed: exact.
+- Step 23 (Cline): tests/test-outage-dbus.sh written. Claude reviewed: exact.
+- Step 24 (Cline): tests/test-outage-more.sh written. Claude reviewed: exact.
+- Step 25 (Cline): tests/test-outage-files.sh written. Claude reviewed: exact.
+- Step 26 (Cline): forgeos-setup.sh, common-modules.yml, rules.py, tools.py, looks2.py, actions.py, more.jsonl edited. Claude reviewed: exact.
+- Step 27 (Cline): forgeos-helper-krunner, test-helper-ai.sh, safety.py, forgeos-reportcard-gui, fixes.py, errors-fakes.sh, test-errors-fix.sh, CI step edited. Claude reviewed: exact.
+- Step 28 (Cline): tests/test-outage-hooks.sh (I) written. Claude reviewed: exact.
+- 2026-11-14: All 28 steps done (auto-runner, 3 slips put back), full sweep exact, tests A-J + touched older tests pass. v0.30.0.
