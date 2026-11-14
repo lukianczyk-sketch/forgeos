@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ForgeOS Welcome back
+Comment=After a power cut or crash: offers to reopen your work (shows only when needed)
+Exec=/usr/bin/forgeos-outage-gui --welcome
+Terminal=false
+NoDisplay=true
+X-KDE-autostart-phase=2

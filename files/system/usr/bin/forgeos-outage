@@ -1,0 +1,15 @@
+#!/usr/bin/python3
+"""ForgeOS Power Outage Saver (Job 25): your work survives a crash or a power cut. Every 2 minutes it writes
+down which apps and files are open; after a power cut or crash the Welcome-back card reopens them, shows the
+copies your apps kept, and puts back files the power cut damaged. Nothing leaves the PC.
+Exit: 0 done / something to show, 1 nothing found, 3 wrong use.
+"""
+import os
+import sys
+
+sys.dont_write_bytecode = True  # /usr is read-only; never leave cache files next to the code
+sys.path.insert(0, os.environ.get("FORGEOS_OUTAGE_LIB") or "/usr/lib/forgeos-outage")
+from outlib import cli  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(cli.main(sys.argv[1:]))

@@ -1,0 +1,14 @@
+[Unit]
+Description=ForgeOS Power Outage Saver - notes whether the PC was shut down properly last time
+After=local-fs.target
+Before=systemd-user-sessions.service
+RequiresMountsFor=/var/lib
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/forgeos-outage-mark boot
+ExecStop=/usr/libexec/forgeos-outage-mark shutdown
+
+[Install]
+WantedBy=multi-user.target

@@ -1,7 +1,4 @@
-"""Actions: the ONLY things Forge Helper can change, and only after the user clicks Yes.
-
-The window runs 'forgeos-helper run ACTION ARG --yes'; everything is checked again here.
-"""
+"""Actions: the ONLY things Forge Helper can change, after a Yes ('forgeos-helper run ACTION ARG --yes')."""
 import os
 import re
 import subprocess
@@ -18,7 +15,8 @@ WINDOWS = {"cleansweep": "forgeos-cleansweep-gui", "undo": "forgeos-undo-gui", "
            "switch": "forgeos-switch-gui", "movingday": "forgeos-movingday-gui", "drivehealth": "forgeos-drivehealth-gui",
            "tripwire": "forgeos-tripwire-gui", "techguard": "forgeos-techguard-gui",
            "digitalwill": "forgeos-digitalwill-gui", "locate": "forgeos-locate-gui", "slow": "forgeos-slow-gui",
-           "reportcard": "forgeos-reportcard-gui", "errors": "forgeos-errors-gui", "netask": "forgeos-netask-gui"}
+           "reportcard": "forgeos-reportcard-gui", "errors": "forgeos-errors-gui", "netask": "forgeos-netask-gui",
+           "outage": "forgeos-outage-gui"}
 SIZES = ("big", "bigger")
 # The ONLY actions 'do' runs, each only after a Yes click (showme just points).
 ACTIONS = ("pc_fix", "text_size", "family_on", "family_call", "panic", "open", "open_file", "forget_all", "get_model",

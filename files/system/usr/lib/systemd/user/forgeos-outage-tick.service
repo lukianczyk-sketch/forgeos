@@ -1,0 +1,8 @@
+[Unit]
+Description=ForgeOS Power Outage Saver - write down the open apps and files, battery warnings, unsaved reminder
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/forgeos-outage tick
+Nice=10
+TimeoutStartSec=1min

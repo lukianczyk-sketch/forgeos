@@ -46,6 +46,16 @@ def safety():
             bad.append((15, "Ask Before Connecting is not running", "netask"))
         elif one(n, "SERVICE") != "on":
             bad.append((15, "Ask Before Connecting is off (new programs can use the internet without asking)", "netask"))
+    o = rows(run(["forgeos-outage", "status"], 60)[1])
+    if "SAVER" in o:
+        heard += 1
+        n = one(o, "COUNT30", 0, "0")
+        if one(o, "SAVER") != "on":
+            bad.append((10, "Power Outage Saver is off (a power cut can lose your open work)", "outage"))
+        elif one(o, "UPS") == "found":
+            bad.append((5, "a battery backup is plugged in but not set up", "outage"))
+        if n.isdigit() and int(n) >= 5:
+            bad.append((5, "the PC went off without shutting down %s times this month" % n, "outage"))
     if not heard:
         return subject("safety", "Safety guards", None, "The safety guards did not answer.", "guard")
     pts, why, tool = worst(bad, "All guards are on and the virus and scam lists are fresh.", "guard")

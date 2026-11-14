@@ -34,6 +34,7 @@ fake forgeos-techguard 'exit 0'
 fake forgeos-showme 'exit 0'
 fake systemsettings 'exit 0'
 fake kioclient 'exit 0'
+fake forgeos-outage 'exit 0'
 fake cancel 'exit 0'
 fake forgeos-family-call 'exit 0'
 for g in willitrun guard slow drivehealth autopilot scamshield undo askpc techguard privacy helper cleansweep errors; do fake "forgeos-$g-gui" 'exit 0'; done

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Power Outage Saver
+GenericName=Get your work back after a power cut
+Comment=Reopens your apps and files after a crash or power cut, finds unsaved copies and puts back damaged files
+Exec=/usr/bin/forgeos-outage-gui
+Icon=document-revert
+Terminal=false
+Categories=Utility;
+Keywords=power;outage;power cut;blackout;crash;reopen;unsaved;lost work;autosave;recover;battery;ups;battery backup;

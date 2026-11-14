@@ -2,6 +2,7 @@
 from . import run
 from .actions import WINDOWS
 from .netask import net_access  # noqa: F401 - Ask Before Connecting (Job 24), found by looks.LOOK
+from .outage import lost_work  # noqa: F401 - Power Outage Saver (Job 25), found by looks.LOOK
 from .tools import SLOW, plain, win
 
 ERR_OPEN = {"open": "open", "askpc": "pc_fix", "showme": "showme"}

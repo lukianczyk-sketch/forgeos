@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ForgeOS Power Outage Saver (Job 25): NUT's upssched runs this (as the nut user) when its timer ends.
+# forgeos-save: the PC has been on the battery backup for 5 minutes -> tell upsmon to shut the PC down safely
+# now (upsmon runs the SHUTDOWNCMD as root: systemctl poweroff).
+set -uo pipefail
+case "${1:-}" in
+  forgeos-save)
+    logger -t forgeos-outage "On the battery backup for 5 minutes: shutting down safely." 2>/dev/null
+    exec /usr/bin/upsmon -c fsd
+    ;;
+  *)
+    logger -t forgeos-outage "upssched: unknown timer ${1:-}" 2>/dev/null
+    exit 0
+    ;;
+esac

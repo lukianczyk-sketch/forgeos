@@ -102,7 +102,7 @@ def do(fix):
         return (0, "Look at the screen: a yellow arrow shows you where to click.") \
             if start(["forgeos-showme", "guide", arg]) else (1, "Show Me How could not start.")
     if kind == "reopen":
-        return (0, "Opening it again...") if start(["kioclient", "exec", desktop(arg)]) else (1, "It could not be opened.")
+        return (0, "Opening it again...") if start(["forgeos-outage", "reopen-app", arg]) else (1, "It could not be opened.")
     if fix == "print-queue":
         code, _ = run(["cancel", "-a", "-u", getpass.getuser()], 30)  # only your own print jobs
         return (0, "The stuck print jobs are cleared. Print again.") if code == 0 else (1, "The print jobs could not be cleared.")

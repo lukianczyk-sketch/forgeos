@@ -1,0 +1,10 @@
+[Unit]
+Description=ForgeOS Power Outage Saver quick snapshots - 15 minutes after start-up, then every 15 minutes
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=15min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

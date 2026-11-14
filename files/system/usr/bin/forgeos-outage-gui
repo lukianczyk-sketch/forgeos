@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# ForgeOS Power Outage Saver window (Job 25), a kdialog front end for forgeos-outage: Reopen my work, Copies
+# your apps kept, Files damaged by a power cut, Battery backup, Settings, How it works.
+# --welcome  the Welcome-back card after a power cut or crash (started at sign-in; shows only when needed)
+# --ups      the one-time "A battery backup was found" question
+set -uo pipefail
+
+TITLE="Power Outage Saver"
+ENGINE="${FORGEOS_OUTAGE_ENGINE:-/usr/bin/forgeos-outage}"
+SCREENS="${FORGEOS_OUTAGE_SCREENS:-/usr/libexec/forgeos-outage-screens}"
+TAB=$'\t'
+BR="<br>"
+
+if ! command -v kdialog >/dev/null 2>&1; then
+  echo "kdialog is needed for this window. Use forgeos-outage report in a terminal." >&2
+  exit 3
+fi
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+info() { kdialog --title "$TITLE" --msgbox "$1" || true; }
+ask() { kdialog --title "$TITLE" --yesno "$1" --yes-label "$2" --no-label "${3:-Cancel}"; }
+say() { kdialog --title "$TITLE" --passivepopup "$1" 8 >/dev/null 2>&1 || true; }
+esc() { sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<< "$1"; }
+# shellcheck source=files/system/usr/libexec/forgeos-outage-screens
+. "$SCREENS"
+
+welcome() {
+  sleep "${FORGEOS_OUTAGE_DELAY:-10}"   # let the desktop finish starting
+  "$ENGINE" welcome > "$TMP/card" 2>/dev/null || exit 0
+  "$ENGINE" welcome-done >/dev/null 2>&1
+  local id said
+  id="$(awk -F "$TAB" '$1 == "WHY" {print $3; exit}' "$TMP/card")"
+  said="$(awk -F "$TAB" '$1 == "WHY" {print $4; exit}' "$TMP/card")"
+  grep "^ITEM${TAB}" "$TMP/card" > "$TMP/items"
+  if [ -s "$TMP/items" ]; then
+    kdialog --title "$TITLE" --yesnocancel "<b>Welcome back.</b>${BR}$(esc "$said")${BR}${BR}<b>Reopen your work?</b>${BR}$(item_list "$TMP/items")" \
+      --yes-label "Reopen everything" --no-label "Let me choose" --cancel-label "Not now"
+    case $? in
+      0) say "$("$ENGINE" reopen "$id" all 2>/dev/null)" ;;
+      1) choose "$id" "$TMP/items" ;;
+    esac
+  else
+    info "<b>Welcome back.</b>${BR}$(esc "$said")"
+  fi
+  grep "^RECOVERED${TAB}" "$TMP/card" > "$TMP/rec" && recovered_screen "$TMP/rec"
+  grep "^DAMAGED${TAB}" "$TMP/card" > "$TMP/bad" && damaged_screen "$TMP/bad"
+  exit 0
+}
+
+reopen_screen() {
+  local pick
+  "$ENGINE" lists > "$TMP/lists" 2>/dev/null
+  if [ ! -s "$TMP/lists" ]; then
+    info "No work lists yet. Power Outage Saver writes down your open apps and files every 2 minutes."
+    return 0
+  fi
+  local args=()
+  while IFS="$TAB" read -r _ id when n names; do
+    args+=("$id" "Written down $when - $n item$([ "$n" = 1 ] || echo s): $names")
+  done < "$TMP/lists"
+  pick="$(kdialog --title "$TITLE" --menu "Which work do you want back? (newest first)" "${args[@]}")" || return 0
+  "$ENGINE" show "$pick" > "$TMP/items" 2>/dev/null || { info "Nothing was open then."; return 0; }
+  choose "$pick" "$TMP/items"
+}
+
+about_screen() {
+  info "<b>How Power Outage Saver works</b>${BR}${BR}- Every 2 minutes it writes down which apps and files are open (names only, never what is in them). After a power cut or a crash, a Welcome-back card offers to reopen everything.${BR}- It shows the copies your apps kept of unsaved work (ONLYOFFICE, Kdenlive, Kate) and puts back files a power cut damaged, from the Undo Button.${BR}- Laptops: a warning at 10%, \"save now\" at 5%, and a safe shut down at 3%.${BR}- Battery backup: a safe shut down after 5 minutes without power.${BR}- No computer can save work that is only in memory when the power dies, so save often. It never presses Save for you.${BR}${BR}Nothing leaves this PC."
+}
+
+main_menu() {
+  local c
+  while true; do
+    c="$(kdialog --title "$TITLE" --menu "Your work survives a crash or a power cut. What do you want to do?" \
+      reopen "Reopen my work" recovered "Copies your apps kept (unsaved work)" damaged "Files damaged by a power cut" \
+      ups "Battery backup" settings "Settings" about "How it works")" || return 0
+    case "$c" in
+      reopen) reopen_screen ;;
+      recovered) if "$ENGINE" recovered > "$TMP/rec" 2>/dev/null; then recovered_screen "$TMP/rec"
+                 else info "No copies were kept: nothing unsaved was found."; fi ;;
+      damaged) if "$ENGINE" damaged > "$TMP/bad" 2>/dev/null; then damaged_screen "$TMP/bad"
+               else info "No damaged files were found."; fi ;;
+      ups) ups_screen ;;
+      settings) settings_screen ;;
+      about) about_screen ;;
+    esac
+  done
+}
+
+case "${1:-}" in
+  --welcome) welcome ;;
+  --ups) ups_screen ask ;;
+  "") main_menu ;;
+  *) echo "usage: forgeos-outage-gui [--welcome | --ups]" >&2; exit 3 ;;
+esac

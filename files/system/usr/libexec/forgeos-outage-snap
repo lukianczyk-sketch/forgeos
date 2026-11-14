@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# ForgeOS Power Outage Saver (Job 25): quick snapshots while you work (root, forgeos-outage-snap.timer).
+# Every 15 minutes, only if a file in someone's Desktop, Documents, Pictures, Videos, Music or Downloads changed,
+# take a snapshot of the home folders (Btrfs: cheap and fast) and keep the newest 8 of ours (2 hours).
+# They show in the Undo Button as "Power Outage Saver copy". Needs the Undo Button's snapshots (snapper "root").
+set -uo pipefail
+
+VAR="${FORGEOS_OUTAGE_VAR:-/var/lib/forgeos/outage}"
+HOMES="${FORGEOS_UNDO_HOME:-/var/home}"
+CONFIG="root"   # Bazzite's snapper name for /var/home (the Undo Button's)
+KEEP=8
+
+[ -e "$VAR/snaps-off" ] && { echo "Quick snapshots are off."; exit 0; }
+command -v snapper >/dev/null 2>&1 || { echo "snapper is not installed."; exit 0; }
+snapper -c "$CONFIG" get-config >/dev/null 2>&1 || { echo "The Undo Button is off: no quick snapshots."; exit 0; }
+mkdir -p "$VAR"
+touch "$VAR/snap-stamp.new"   # marked before looking, so nothing changed while we look is missed
+if [ -e "$VAR/snap-stamp" ]; then
+  changed=""
+  for d in "$HOMES"/*/Desktop "$HOMES"/*/Documents "$HOMES"/*/Pictures "$HOMES"/*/Videos "$HOMES"/*/Music "$HOMES"/*/Downloads; do
+    [ -d "$d" ] || continue
+    changed="$(find "$d" -xdev -newer "$VAR/snap-stamp" -type f -print -quit 2>/dev/null)"
+    [ -n "$changed" ] && break
+  done
+  [ -n "$changed" ] || { echo "Nothing changed since the last quick snapshot."; exit 0; }
+fi
+# no cleanup type: we delete our own, so snapper never counts them against the Undo Button's own snapshots
+snapper -c "$CONFIG" create -d "Power Outage Saver copy" -u forgeos=outage || { echo "The snapshot failed."; exit 1; }
+mv -f "$VAR/snap-stamp.new" "$VAR/snap-stamp"
+# keep only our newest 8 (the Undo Button's own hourly and daily snapshots are never touched)
+mapfile -t ours < <(snapper -c "$CONFIG" --csvout list --columns number,userdata 2>/dev/null | awk -F, '$2 ~ /(^|[ "])forgeos=outage([ ",]|$)/ && $1 ~ /^[0-9]+$/ {print $1}' | sort -n)
+if [ "${#ours[@]}" -gt "$KEEP" ]; then
+  snapper -c "$CONFIG" delete "${ours[@]:0:${#ours[@]}-KEEP}"
+fi
+echo "Quick snapshot taken."

@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# ForgeOS Power Outage Saver (Job 25): the two root jobs, run through pkexec (polkit: the person at the PC,
+# no password - org.forgeos.outage). The window asks first.
+#   ups-setup   set up the free NUT tools for a USB battery backup: when the power goes out, shut down safely
+#               after 5 minutes on the backup, or sooner when the backup says it is nearly empty
+#   snaps on|off   switch the quick snapshots on or off
+set -uo pipefail
+
+VAR="${FORGEOS_OUTAGE_VAR:-/var/lib/forgeos/outage}"
+UPS="${FORGEOS_OUTAGE_UPS_DIR:-/etc/ups}"
+WAIT=300   # seconds on the battery backup before the safe shutdown
+WAIT_UP="${FORGEOS_OUTAGE_UPS_WAIT:-60}"   # seconds to wait for the backup to answer after setting it up
+
+write() {  # write FILE MODE: the new file from stdin, then swapped in (owner root, group nut); a file someone set
+  # up by hand is kept first as FILE.forgeos-before (never overwritten)
+  if [ -s "$1" ] && ! grep -q "ForgeOS" "$1" && [ ! -e "$1.forgeos-before" ]; then cp -p "$1" "$1.forgeos-before"; fi
+  cat > "$1.new" && chmod "$2" "$1.new" && { chgrp nut "$1.new" 2>/dev/null || true; } && mv -f "$1.new" "$1"
+}
+
+ups_setup() {
+  command -v upsmon >/dev/null 2>&1 || { echo "The battery backup tools (NUT) are not installed."; exit 1; }
+  mkdir -p "$UPS" "$VAR" || exit 1
+  local pw
+  pw="$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)"
+  [ "${#pw}" -ge 12 ] || { echo "Could not make a password for the battery backup."; exit 1; }
+  printf '# Set up by ForgeOS Power Outage Saver (Job 25)\nMODE=standalone\n' | write "$UPS/nut.conf" 0640
+  printf '# Set up by ForgeOS Power Outage Saver (Job 25)\n[forgeos]\n  driver = usbhid-ups\n  port = auto\n  desc = "Battery backup"\n' | write "$UPS/ups.conf" 0640
+  printf '# Set up by ForgeOS Power Outage Saver (Job 25)\nLISTEN 127.0.0.1 3493\n' | write "$UPS/upsd.conf" 0640
+  printf '# Set up by ForgeOS Power Outage Saver (Job 25)\n[forgeos-mon]\n  password = %s\n  upsmon primary\n' "$pw" | write "$UPS/upsd.users" 0640
+  cat <<EOF | write "$UPS/upsmon.conf" 0640
+# Set up by ForgeOS Power Outage Saver (Job 25)
+MONITOR forgeos@localhost 1 forgeos-mon $pw primary
+MINSUPPLIES 1
+SHUTDOWNCMD "/usr/bin/systemctl poweroff"
+NOTIFYCMD /usr/bin/upssched
+NOTIFYFLAG ONBATT SYSLOG+EXEC
+NOTIFYFLAG ONLINE SYSLOG+EXEC
+NOTIFYFLAG LOWBATT SYSLOG+EXEC
+FINALDELAY 5
+EOF
+  cat <<EOF | write "$UPS/upssched.conf" 0640
+# Set up by ForgeOS Power Outage Saver (Job 25): 5 minutes on the battery backup = shut down safely
+CMDSCRIPT /usr/libexec/forgeos-outage-upssched
+PIPEFN /run/nut/upssched.pipe
+LOCKFN /run/nut/upssched.lock
+AT ONBATT * START-TIMER forgeos-save $WAIT
+AT ONLINE * CANCEL-TIMER forgeos-save
+EOF
+  systemctl enable --now nut-driver-enumerator.service nut-server.service nut-monitor.service nut.target >/dev/null 2>&1
+  systemctl restart nut-driver-enumerator.service nut-server.service nut-monitor.service >/dev/null 2>&1
+  local i
+  for ((i = 0; i < WAIT_UP; i++)); do  # it only counts as set up once the backup really answers
+    upsc forgeos@localhost ups.status 2>/dev/null | grep -Eq '(^| )(OL|OB)( |$)' && break
+    sleep 1
+  done
+  if [ "$i" -ge "$WAIT_UP" ]; then  # undo it all: never leave a backup half set up that could shut the PC down
+    systemctl disable --now nut-monitor.service nut-server.service nut-driver-enumerator.service nut.target >/dev/null 2>&1
+    local f
+    for f in nut.conf ups.conf upsd.conf upsd.users upsmon.conf upssched.conf; do
+      if [ -e "$UPS/$f.forgeos-before" ]; then mv -f "$UPS/$f.forgeos-before" "$UPS/$f"; else rm -f "$UPS/$f"; fi
+    done
+    rm -f "$VAR/ups-ready"
+    echo "The battery backup did not answer, so nothing was set up. Check its USB cable, then try again."
+    exit 1
+  fi
+  touch "$VAR/ups-ready" && chmod 0644 "$VAR/ups-ready"
+  echo "Your battery backup is set up. When the power goes out, ForgeOS warns you and shuts down safely after 5 minutes (sooner if the backup runs low)."
+}
+
+case "${1:-} ${2:-}" in
+  "ups-setup ") ups_setup ;;
+  "snaps off") mkdir -p "$VAR" && touch "$VAR/snaps-off" && chmod 0644 "$VAR/snaps-off" && echo "Quick snapshots are off." ;;
+  "snaps on") rm -f "$VAR/snaps-off" && echo "Quick snapshots are on." ;;
+  *) echo "usage: forgeos-outage-root ups-setup | snaps on|off" >&2; exit 3 ;;
+esac

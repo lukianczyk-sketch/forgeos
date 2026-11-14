@@ -11,6 +11,7 @@ chmod 0755 /usr/bin/forgeos-reportcard /usr/bin/forgeos-reportcard-gui
 chmod 0755 /usr/bin/forgeos-showme /usr/bin/forgeos-showme-gui
 chmod 0755 /usr/bin/forgeos-errors /usr/bin/forgeos-errors-gui
 chmod 0755 /usr/bin/forgeos-netask /usr/bin/forgeos-netask-gui /usr/libexec/forgeos-netask-service
+chmod 0755 /usr/bin/forgeos-outage /usr/bin/forgeos-outage-gui /usr/libexec/forgeos-outage-mark /usr/libexec/forgeos-outage-snap /usr/libexec/forgeos-outage-root /usr/libexec/forgeos-outage-upssched
 mkdir -p /usr/share/forgeos
 echo "ForgeOS by RL Forge Works" > /usr/share/forgeos/about
 systemctl enable ollama.service
@@ -103,3 +104,9 @@ systemctl --global enable forgeos-errors-watch.service
 # Ask Before Connecting (Job 24): OpenSnitch (the program firewall) stops each new connection and our root service
 # asks the person at the screen the first time a program wants the internet (answers kept as OpenSnitch rules).
 systemctl enable opensnitch.service forgeos-netask.service
+
+# Power Outage Saver (Job 25): note at every start-up whether the PC was shut down properly last time, a quick
+# home snapshot every 15 minutes when files changed (newest 8 kept), and for every user the every-minute tick that
+# writes down the open apps and files (names only, kept on the PC), warns about the battery and reminds to save.
+systemctl enable forgeos-outage-mark.service forgeos-outage-snap.timer
+systemctl --global enable forgeos-outage-tick.timer

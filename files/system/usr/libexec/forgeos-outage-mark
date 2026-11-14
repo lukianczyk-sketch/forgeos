@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# ForgeOS Power Outage Saver (Job 25): did the PC go off the right way last time? (root, forgeos-outage-mark.service)
+#   boot      at start-up: was the "shut down properly" marker there? -> /run/forgeos-outage/last-boot =
+#             "clean|unexpected|first PREVIOUS-BOOT-ID", and a line in unexpected.log for each power cut or crash
+#   shutdown  at every normal shutdown or restart: leave the marker
+# A power cut or a crash never runs "shutdown", so the marker is missing at the next start-up.
+set -uo pipefail
+
+VAR="${FORGEOS_OUTAGE_VAR:-/var/lib/forgeos/outage}"
+RUN="${FORGEOS_OUTAGE_RUN:-/run/forgeos-outage}"
+BOOT_ID="${FORGEOS_OUTAGE_BOOT_ID:-/proc/sys/kernel/random/boot_id}"
+
+case "${1:-}" in
+  boot)
+    mkdir -p "$VAR" "$RUN" || exit 1
+    chmod 0755 "$VAR" "$RUN"
+    if [ ! -e "$VAR/seen" ]; then result=first
+    elif [ -e "$VAR/clean" ]; then result=clean
+    else
+      result=unexpected
+      date +%s >> "$VAR/unexpected.log"
+      tail -n 100 "$VAR/unexpected.log" > "$VAR/unexpected.log.new" && mv -f "$VAR/unexpected.log.new" "$VAR/unexpected.log"
+      chmod 0644 "$VAR/unexpected.log"
+    fi
+    prev="$(tr -cd 'a-f0-9-' < "$VAR/boot-id" 2>/dev/null)"
+    tr -cd 'a-f0-9-' < "$BOOT_ID" > "$VAR/boot-id" 2>/dev/null
+    rm -f "$VAR/clean"
+    touch "$VAR/seen"
+    printf '%s %s\n' "$result" "${prev:--}" > "$RUN/last-boot"
+    chmod 0644 "$RUN/last-boot"
+    sync
+    echo "Power Outage Saver: last time the PC went off: $result"
+    ;;
+  shutdown)
+    mkdir -p "$VAR" && touch "$VAR/clean" && sync
+    ;;
+  *)
+    echo "usage: forgeos-outage-mark boot|shutdown" >&2
+    exit 3
+    ;;
+esac

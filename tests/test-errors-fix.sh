@@ -21,7 +21,7 @@ fresh
 for f in askpc:restart-internet open:willitrun settings:kcm_clock showme:wifi reopen:brave-browser print-queue techguard:escape family-call; do
   ER fix "$f" --yes > /dev/null || echo "  $f failed"
 done
-for w in "forgeos-askpc fix restart-internet" "forgeos-willitrun-gui" "systemsettings kcm_clock" "forgeos-showme guide wifi" "kioclient exec $WORK/data/applications/brave-browser.desktop" "cancel -a" "forgeos-techguard escape" "forgeos-family-call"; do
+for w in "forgeos-askpc fix restart-internet" "forgeos-willitrun-gui" "systemsettings kcm_clock" "forgeos-showme guide wifi" "forgeos-outage reopen-app brave-browser" "cancel -a" "forgeos-techguard escape" "forgeos-family-call"; do
   waitfor "^$w" || echo "  not run: $w"
 done
 check D1 '[ "$(calls | grep -vc "^systemd-run --user --scope --quiet -- ")" = 8 ] && [ "$(calls | grep -c "^systemd-run --user --scope --quiet -- ")" = 5 ]'

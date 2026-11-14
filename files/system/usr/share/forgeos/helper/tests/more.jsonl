@@ -56,3 +56,6 @@
 {"q": "is something on my computer using the internet?", "tool": "net_access"}
 {"q": "unblock Bottles", "tool": "net_access"}
 {"q": "why can't Bottles connect to the internet", "tool": "net_access"}
+{"q": "the power went out, did I lose anything?", "tool": "lost_work"}
+{"q": "reopen my work from before the crash", "tool": "lost_work"}
+{"q": "how do I set up my battery backup", "tool": "lost_work"}

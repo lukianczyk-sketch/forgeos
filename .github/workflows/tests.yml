@@ -290,3 +290,17 @@ jobs:
           bash tests/test-netask-tricks.sh .
           bash tests/test-netask-files.sh .
           bash tests/test-netask-hooks.sh .
+
+      - name: Run Power Outage Saver tests (pretend windows, battery and snapshots; the real Undo Button; the real D-Bus link KWin answers on)
+        run: |
+          sudo apt-get install -y --no-install-recommends desktop-file-utils libxml2-utils dbus python3-dbus python3-gi
+          bash tests/test-outage.sh .
+          bash tests/test-outage-welcome.sh .
+          bash tests/test-outage-damage.sh .
+          bash tests/test-outage-tick.sh .
+          bash tests/test-outage-root.sh .
+          bash tests/test-outage-gui.sh .
+          bash tests/test-outage-dbus.sh .
+          bash tests/test-outage-files.sh .
+          bash tests/test-outage-hooks.sh .
+          bash tests/test-outage-more.sh .

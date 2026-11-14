@@ -1,0 +1,96 @@
+# shellcheck shell=bash
+# ForgeOS Power Outage Saver (Job 25): the window's other screens - choose what to reopen, copies your apps
+# kept, damaged files, battery backup, and settings. Sourced by forgeos-outage-gui.
+# shellcheck disable=SC2154  # TITLE, TAB, BR, TMP, ENGINE and the small helpers come from forgeos-outage-gui
+
+item_list() {  # the ITEM lines in $1 as "- App (file)" lines
+  local t="" name file unsaved
+  while IFS="$TAB" read -r _ _ _ name file unsaved; do
+    t+="${BR}- $(esc "$name")"
+    [ "$file" != "-" ] && t+=" ($(esc "${file##*/}"))"
+    [ "$unsaved" = 1 ] && t+=" <i>- had unsaved changes</i>"
+  done < "$1"
+  printf '%s' "$t"
+}
+
+choose() {  # choose LIST-ID ITEM-FILE: tick what to reopen
+  local args=() n app name file pick
+  while IFS="$TAB" read -r _ n app name file _; do
+    if [ "$file" = "-" ]; then args+=("$n" "$name" on); else args+=("$n" "$name - ${file##*/}" on); fi
+  done < "$2"
+  [ "${#args[@]}" -gt 0 ] || return 0
+  pick="$(kdialog --title "$TITLE" --separate-output --checklist "Tick what to reopen:" "${args[@]}")" || return 0
+  pick="$(tr -d '"' <<< "$pick" | paste -sd, -)"
+  [ -n "$pick" ] || return 0
+  say "$("$ENGINE" reopen "$1" "$pick" 2>/dev/null)"
+}
+
+recovered_screen() {  # the RECOVERED lines in $1: open each app with its copy
+  local args=() app file text n=0 pick
+  while IFS="$TAB" read -r _ app file text; do
+    n=$((n + 1)); args+=("$n" "$text")
+  done < "$1"
+  [ "$n" -gt 0 ] || return 0
+  pick="$(kdialog --title "$TITLE" --menu "Your apps kept copies of unsaved work. Pick one to open it:" "${args[@]}")" || return 0
+  IFS="$TAB" read -r _ app file text < <(sed -n "${pick}p" "$1")
+  if [ "$file" = "-" ]; then "$ENGINE" open "$app" >/dev/null 2>&1; else "$ENGINE" open "$app" "$file" >/dev/null 2>&1; fi \
+    || { info "That app could not be opened."; return 0; }
+  info "$(esc "$text")"
+}
+
+damaged_screen() {  # the DAMAGED lines in $1: put back the last good copy of each (asks first)
+  local path why copy name
+  while IFS="$TAB" read -r _ path why copy; do
+    name="$(esc "${path##*/}")"
+    if [ "$copy" = "-" ]; then
+      info "<b>$name was damaged by the power cut</b> ($why).${BR}No good copy was found in the Undo Button, so the file is left as it is."
+      continue
+    fi
+    ask "<b>$name was damaged by the power cut</b> ($why).${BR}${BR}Get the copy from $copy? The damaged file is kept as \"(damaged)\", never deleted." \
+      "Get the copy" "Leave it" </dev/null || continue
+    info "$(esc "$("$ENGINE" fix-damaged "$path" 2>/dev/null </dev/null)")"
+  done < "$1"
+}
+
+ups_screen() {  # ups_screen [ask]: set up a battery backup (asked once when one is plugged in)
+  local state maker on out
+  IFS="$TAB" read -r _ state maker on < <("$ENGINE" ups 2>/dev/null)
+  case "$state" in
+    ready)
+      [ "${1:-}" = ask ] && return 0
+      if [ "$on" = OB ] || [ "$on" = LB ]; then info "<b>The power is out.</b> The PC is running on the battery backup. Save your work now."
+      else info "<b>Your battery backup is set up.</b>${BR}When the power goes out, ForgeOS warns you and shuts down safely after 5 minutes (sooner if the backup runs low). When the power is back, it offers to reopen your work."; fi ;;
+    found)
+      ask "<b>A battery backup ($(esc "$maker")) was found.</b>${BR}${BR}Use it to protect your work? When the power goes out, ForgeOS saves your work list and shuts down safely before the backup runs empty." \
+        "Yes, use it" "Not now" || return 0
+      out="$("$ENGINE" ups-setup 2>&1)"
+      info "$(esc "${out:-The battery backup could not be set up.}")" ;;
+    *)
+      [ "${1:-}" = ask ] && return 0
+      info "No battery backup (UPS) is plugged in.${BR}${BR}You don't need one: your work list is written down every 2 minutes either way. If you plug one in by USB, ForgeOS asks once to use it." ;;
+  esac
+}
+
+settings_screen() {
+  local c cur saver nudge snaps
+  while true; do
+    "$ENGINE" status > "$TMP/status" 2>/dev/null
+    saver="$(awk -F "$TAB" '$1 == "SAVER" {print $2}' "$TMP/status")"
+    nudge="$(awk -F "$TAB" '$1 == "NUDGE" {print $2}' "$TMP/status")"
+    snaps="$(awk -F "$TAB" '$1 == "SNAPS" {print $2}' "$TMP/status")"
+    c="$(kdialog --title "$TITLE" --menu "Settings (pick one to switch it):" \
+      saver "Power Outage Saver: ${saver^^}" nudge "\"You haven't saved\" reminder: ${nudge^^}" \
+      snaps "Quick snapshots every 15 minutes: ${snaps^^}")" || return 0
+    case "$c" in saver) cur="$saver" ;; nudge) cur="$nudge" ;; *) cur="$snaps" ;; esac
+    case "$c:$cur" in
+      saver:on) ask "Turn off Power Outage Saver?${BR}Your open work will not be written down, so a power cut can lose it." "Turn off" || continue
+                "$ENGINE" set saver off >/dev/null ;;
+      nudge:on) ask "Turn off the \"you haven't saved\" reminder?" "Turn off" || continue
+                "$ENGINE" set nudge off >/dev/null ;;
+      snaps:on) ask "Turn off the quick snapshots?${BR}A file damaged by a power cut may then have no recent copy." "Turn off" || continue
+                "$ENGINE" snaps off >/dev/null 2>&1 ;;
+      saver:*|nudge:*) "$ENGINE" set "$c" on >/dev/null ;;
+      snaps:*) "$ENGINE" snaps on >/dev/null 2>&1 ;;
+    esac
+  done
+}

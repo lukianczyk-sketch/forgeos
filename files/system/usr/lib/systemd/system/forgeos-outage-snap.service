@@ -1,0 +1,10 @@
+[Unit]
+Description=ForgeOS Power Outage Saver - a quick snapshot of the home folders if files changed (newest 8 kept)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/forgeos-outage-snap
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=10min

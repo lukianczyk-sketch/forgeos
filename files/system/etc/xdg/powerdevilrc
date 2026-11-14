@@ -1,0 +1,6 @@
+# ForgeOS Power Outage Saver (Job 25): battery low at 10%, critical at 3%, and at 3% shut down safely
+# (8 = Shut down). Never sleep or hibernate on a dying battery. Each person can still change it in Settings.
+[BatteryManagement]
+BatteryLowLevel=10
+BatteryCriticalLevel=3
+BatteryCriticalAction=8

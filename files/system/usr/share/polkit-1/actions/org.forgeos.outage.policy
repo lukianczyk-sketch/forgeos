@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- ForgeOS Power Outage Saver (Job 25): the person sitting at the computer can set up a battery backup and
+     switch the quick snapshots on or off, with no password (the window asks first). Remote/inactive: admin only. -->
+<policyconfig>
+  <vendor>RL Forge Works</vendor>
+  <action id="org.forgeos.outage">
+    <description>Power Outage Saver: set up a battery backup, quick snapshots on or off</description>
+    <message>Power Outage Saver needs permission to set up the battery backup or change the quick snapshots</message>
+    <icon_name>document-revert</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/forgeos-outage-root</annotate>
+  </action>
+</policyconfig>

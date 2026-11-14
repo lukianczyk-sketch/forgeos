@@ -1,7 +1,5 @@
-"""Forge Helper's fixed tool list: the AI can only pick a name from TOOLS.
-
-Tools only LOOK and return (text, actions, level); actions (action, argument, label) become buttons.
-"""
+"""Forge Helper's tools: the AI picks only from TOOLS. Each only LOOKS and returns (text, actions, level);
+actions (action, argument, label) become buttons."""
 import os
 
 from . import run
@@ -27,6 +25,7 @@ TOOLS = {
     "show_me": "show me how to do something on the screen, step by step, with an arrow (text = the task)",
     "explain_error": "explain an error message in plain words (text = the error)",
     "net_access": "apps using the internet: which ones, why one can't connect, block or unblock one",
+    "lost_work": "lost work after a crash or power cut: did I lose anything, reopen it, a UPS",
     "undo_open": "get back a deleted or changed file or an older version",
     "privacy_report": "which apps used the camera, microphone or screen",
     "cleansweep_scan": "the user thinks the PC is hacked or has a virus",
@@ -40,7 +39,7 @@ SLOW = 180
 
 
 def family():
-    """Family Mode facts from 'forgeos-family status': {'STATUS': 'on', 'SIZE': ..., 'HELPER': ...}."""
+    """Family Mode facts: STATUS, SIZE, HELPER."""
     code, out = run(["forgeos-family", "status"], 20)
     facts = {}
     for line in out.splitlines() if code == 0 else []:
@@ -51,7 +50,7 @@ def family():
 
 
 def plain(out, limit=1500):
-    """The lines meant for people (not the TAB-separated or VERDICT/WAY/FIX lines for windows)."""
+    """The lines meant for people (not the TAB or VERDICT/WAY/FIX lines for windows)."""
     keep = [x for x in out.splitlines() if "\t" not in x and not x.startswith(("VERDICT:", "WAY:", "FIX:"))]
     return "\n".join(keep)[:limit].strip()
 
@@ -109,4 +108,4 @@ def find(arg):
     if code == 2:
         return ("Find Anything has not finished reading your files yet. Open it and it will build"
                 " its search list."), win("find", "Open Find Anything"), -1
-    return ("I could not find it. Try other words, or a word you know is inside the file."), win("find", "Open Find Anything"), -1
+    return "I could not find it. Try other words, or a word you know is inside the file.", win("find", "Open Find Anything"), -1
