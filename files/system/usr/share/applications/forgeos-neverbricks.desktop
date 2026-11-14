@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Never Bricks
+GenericName=Updates that can't break your PC
+Comment=Shows whether a bad ForgeOS update was rolled back, and lets you pause system updates
+Exec=/usr/bin/forgeos-neverbricks-gui
+Icon=system-software-update
+Terminal=false
+Categories=System;Utility;
+Keywords=update;rollback;broken;startup;bricked;pause updates;never bricks;

@@ -1,0 +1,31 @@
+#!/usr/bin/python3 -I
+"""Never Bricks command line: forgeos-neverbricks status | pause | resume (pause and resume need root)."""
+import os
+import sys
+
+sys.path.insert(0, "/usr/lib/forgeos-neverbricks")
+import pause  # noqa: E402
+import neverbricks as nb  # noqa: E402
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "status"
+    if cmd == "status":
+        st = nb.load_state()
+        print("paused" if st.get("paused") else "running")
+        if st.get("card"):
+            print(st["card"])
+        return 0
+    if cmd in ("pause", "resume"):
+        if os.geteuid() != 0:
+            print("Needs the PC password (run through the Never Bricks window).", file=sys.stderr)
+            return 2
+        done = pause.pause() if cmd == "pause" else pause.resume()
+        print(("Updates %s." % ("paused" if cmd == "pause" else "resumed")) if done else "Could not change updates; nothing changed.")
+        return 0 if done else 1
+    print("Usage: forgeos-neverbricks status|pause|resume", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

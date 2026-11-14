@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Never Bricks window (Job 26): kdialog front end for /usr/bin/forgeos-neverbricks.
+set -uo pipefail
+TITLE="ForgeOS Never Bricks"
+ENGINE="${FORGEOS_NEVERBRICKS_ENGINE:-/usr/bin/forgeos-neverbricks}"
+
+if ! command -v kdialog >/dev/null 2>&1; then
+  echo "kdialog is needed for the Never Bricks window. Use forgeos-neverbricks in a terminal instead." >&2
+  exit 3
+fi
+
+status="$("$ENGINE" status 2>/dev/null)"
+if printf '%s' "$status" | grep -q '^paused'; then
+  choice="$(kdialog --title "$TITLE" --menu "System updates are PAUSED. Security fixes are not arriving.\n\nWhat do you want to do?" resume "Resume system updates" || true)"
+else
+  choice="$(kdialog --title "$TITLE" --menu "System updates are running.\n\nIf a new version fails to start, ForgeOS goes back to the last one that worked by itself. Your files are never touched.\n\nWhat do you want to do?" pause "Pause system updates (not recommended)" || true)"
+fi
+
+case "$choice" in
+  pause|resume)
+    if pkexec "$ENGINE" "$choice"; then
+      kdialog --title "$TITLE" --msgbox "Done."
+    else
+      kdialog --title "$TITLE" --error "Nothing was changed. Try again with your PC password."
+    fi ;;
+  *) exit 0 ;;
+esac

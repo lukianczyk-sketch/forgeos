@@ -92,6 +92,10 @@ jobs:
           bash tests/test-willitrun-extras.sh .
           bash tests/test-willitrun-safety.sh .
 
+      - name: Run Never Bricks tests (fakes only)
+        run: |
+          bash tests/test-neverbricks.sh .
+
       - name: Run Find Anything tests (fake tools)
         run: |
           bash tests/test-find.sh .
