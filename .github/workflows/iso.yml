@@ -41,6 +41,8 @@ jobs:
           # Universal Blue's Secure Boot key (the same key `ujust enroll-secure-boot-key` uses), password universalblue
           secure_boot_key_url: https://github.com/ublue-os/akmods/raw/main/certs/public_key.der
           enrollment_password: universalblue
+          # Points the installer at our answers file (kickstart/), so the user step is not skipped.
+          extra_boot_params: inst.ks=https://raw.githubusercontent.com/lukianczyk-sketch/forgeos/${{ github.sha }}/kickstart/ks-${{ matrix.image }}.cfg
 
       - name: Upload the ISO (download it from this run's Artifacts)
         uses: actions/upload-artifact@v7
